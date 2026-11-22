@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>OVC Label Printer (Phomemo D30)</title>
+<title>OVC Label Printer (Phomemo D30 / N12)</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:,">
 <style>
@@ -42,11 +42,19 @@
 <body>
 <header>
   <h1>Ohio Valley Collects: Label Printer</h1>
-  <p>Phomemo D30, 12 mm labels. Open in the Bluefy browser on iPhone.</p>
+  <p>Phomemo D30 or N12 (Nada Print / CardForge) label makers. Open in the Bluefy browser on iPhone.</p>
 </header>
 <main>
   <section>
     <h2>1. Printer</h2>
+    <div class="row" style="margin-bottom:8px">
+      <label class="inline">Printer
+        <select id="ptype" style="width:auto">
+          <option value="d30">Phomemo D30</option>
+          <option value="n12">N12 (Nada Print / CardForge)</option>
+        </select>
+      </label>
+    </div>
     <div class="row">
       <button id="connectBtn">Connect printer</button>
       <button id="connectAllBtn" class="secondary">Not listed? Show all</button>
@@ -54,6 +62,19 @@
     </div>
     <div id="status">Not connected.</div>
     <div id="btWarn" class="muted" hidden></div>
+    <div id="n12opts" hidden style="margin-top:8px">
+      <div class="row">
+        <label class="inline">N12 mode
+          <select id="n12mode" style="width:auto">
+            <option value="std">1. Standard (same commands as D30)</option>
+            <option value="pm">2. Standard + Print Master startup</option>
+            <option value="nada">3. Nada setup (experimental)</option>
+          </select>
+        </label>
+        <label class="inline">Packet <select id="n12chunk" style="width:auto"><option value="20">20 bytes</option><option value="100">100 bytes</option><option value="128">128 bytes</option></select></label>
+      </div>
+      <p class="muted">N12 support is unconfirmed. If a print comes out blank or nothing happens, switch to mode 2, then mode 3, and print the test label again.</p>
+    </div>
   </section>
 
   <section>
@@ -70,9 +91,6 @@
     <div class="row">
       <label class="inline">Size
         <select id="size" style="width:auto">
-          <option value="40">12 x 40 mm</option>
-          <option value="30">12 x 30 mm</option>
-          <option value="50">12 x 50 mm</option>
         </select>
       </label>
       <label class="inline">Copies <input id="copies" type="number" min="1" max="20" value="1"></label>
@@ -101,7 +119,24 @@ const SERVICE = "0000ff00-0000-1000-8000-00805f9b34fb";
 const WRITE_CHAR = "0000ff02-0000-1000-8000-00805f9b34fb";
 const HEAD_DOTS = 96;          // 12 mm at 203 dpi (8 dots/mm)
 const DOTS_PER_MM = 8;
-const CHUNK = 128;             // bytes per BLE write (what the open-source tools use)
+const CHUNK = 128;             // bytes per BLE write for the D30 (what the open-source tools use)
+const NOTIFY_CHAR = "0000ff03-0000-1000-8000-00805f9b34fb";   // status / flow-control notifications (logged only)
+
+// Printer profiles. Both heads are 96 dots (12 mm) at 203 dpi. Label sizes are label length in mm.
+const PROFILES = {
+  d30: { name: "Phomemo D30", sizes: [[40, "12 x 40 mm"], [30, "12 x 30 mm"], [50, "12 x 50 mm"]], def: 40 },
+  // N12 (Zhuhai Jiuyin, FCC 2BM2R-N12) takes 14 mm wide labels; print width is 12 mm (96 dots).
+  n12: { name: "N12", sizes: [[30, "14 x 30 mm"], [40, "14 x 40 mm"], [26, "14 x 26 mm"], [50, "14 x 50 mm"], [60, "14 x 60 mm"]], def: 30 },
+};
+// BLE name prefixes. N12 family names come from the FCC model-difference letter for 2BM2R-N12.
+const N12_PREFIXES = ["N12", "N10", "P12", "L12", "X12", "L11", "E10"];
+function profileForName(name) {
+  name = (name || "").toUpperCase();
+  if (N12_PREFIXES.some((p) => name.startsWith(p))) return "n12";
+  if (/^(D30|D35|Q30|PHOMEMO)/.test(name)) return "d30";
+  return null;
+}
+function ptype() { return $("#ptype").value; }
 
 const $ = (s) => document.querySelector(s);
 const logEl = $("#log");
@@ -120,10 +155,13 @@ async function connect(showAll) {
     setStatus("Looking for printer...");
     const opts = showAll
       ? { acceptAllDevices: true, optionalServices: [SERVICE] }
-      : { filters: [{ namePrefix: "D30" }, { namePrefix: "D35" }, { namePrefix: "Q30" }, { namePrefix: "Phomemo" }, { services: [SERVICE] }],
+      : { filters: [{ namePrefix: "D30" }, { namePrefix: "D35" }, { namePrefix: "Q30" }, { namePrefix: "Phomemo" },
+                    ...N12_PREFIXES.map((p) => ({ namePrefix: p })), { services: [SERVICE] }],
           optionalServices: [SERVICE] };
     device = await navigator.bluetooth.requestDevice(opts);
     log(`Picked device: ${device.name || "(no name)"}`);
+    const auto = profileForName(device.name);
+    if (auto && auto !== ptype()) { $("#ptype").value = auto; applyProfile(); log(`Printer type set to ${PROFILES[auto].name} from its name`); }
     device.addEventListener("gattserverdisconnected", () => {
       writeChar = null; setStatus("Printer disconnected. Tap Connect printer again.", "bad"); updateButtons(); log("Disconnected");
     });
@@ -146,6 +184,16 @@ async function connect(showAll) {
     }
     if (!writeChar) throw new Error("Connected, but no printable channel found. Is this a Phomemo D30?");
     log(`Using characteristic ${writeChar.uuid}`);
+    // Log any status replies on FF03 (helps diagnose the N12). Optional; ignore failures.
+    try {
+      const n = await writeChar.service.getCharacteristic(NOTIFY_CHAR);
+      if (n.properties.notify) {
+        n.addEventListener("characteristicvaluechanged", (ev) => {
+          const v = new Uint8Array(ev.target.value.buffer); log(`Printer says: ${[...v].map((b) => b.toString(16).padStart(2, "0")).join(" ")}`);
+        });
+        await n.startNotifications(); log("Listening on ff03");
+      }
+    } catch (_) {}
     setStatus(`Connected to ${device.name || "printer"}.`, "ok");
   } catch (e) {
     log(`Connect error: ${e}`);
@@ -181,6 +229,7 @@ function toRaster(bits, W, H, flip) {
 }
 
 async function printBits(bits, W, H, copies) {
+  if (ptype() === "n12") return printBitsN12(bits, W, H, copies);
   if (!writeChar) { setStatus("Connect the printer first.", "bad"); return; }
   const flip = $("#flip").checked;
   const { data, bytesPerRow, rows } = toRaster(bits, W, H, flip);
@@ -206,6 +255,57 @@ async function printBits(bits, W, H, copies) {
     setStatus(`Print failed: ${e.message || e}. Try reconnecting.`, "bad");
   }
   updateButtons();
+}
+
+// N12 job bytes. Mode "std" is byte-for-byte the D30 job (the FCC filing lists the N12 and a "D30" as the
+// same circuit). "pm" adds the Print Master startup packets captured by polskafan/phomemo_d30.
+// "nada" uses the Nada Print setup commands recovered for Jiuyin's D20 (Clevis22/d20printer-linux).
+function n12Job(bits, W, H, flip, mode) {
+  const { data, bytesPerRow, rows } = toRaster(bits, W, H, flip);
+  const raster = new Uint8Array([0x1d, 0x76, 0x30, 0x00, bytesPerRow & 0xff, (bytesPerRow >> 8) & 0xff, rows & 0xff, (rows >> 8) & 0xff]);
+  const pre = [];
+  if (mode === "pm") pre.push([0x1f, 0x11, 0x38], [0x1f, 0x11, 0x12, 0x1f, 0x11, 0x13], [0x1f, 0x11, 0x09], [0x1f, 0x11, 0x11],
+                              [0x1f, 0x11, 0x19], [0x1f, 0x11, 0x07], [0x1f, 0x11, 0x0a, 0x1f, 0x11, 0x02, 0x02], [0x1f, 0x11, 0x24, 0x00]);
+  if (mode === "nada") pre.push([0x1f, 0x11, 0x05, 0x02, 0x02], [0x1f, 0x11, 0x05, 0x35, 0x00]);   // density 2, raw (uncompressed) raster
+  const head = mode === "nada" ? raster : new Uint8Array([0x1b, 0x40, ...raster]);
+  const end = new Uint8Array([0x1b, 0x64, 0x00]);
+  return { pre: pre.map((a) => new Uint8Array(a)), head, data, end, rows, bytesPerRow };
+}
+
+async function printBitsN12(bits, W, H, copies) {
+  if (!writeChar) { setStatus("Connect the printer first.", "bad"); return; }
+  const mode = $("#n12mode").value, chunk = Number($("#n12chunk").value) || 20;
+  const job = n12Job(bits, W, H, $("#flip").checked, mode);
+  $("#printBtn").disabled = true; $("#testBtn").disabled = true;
+  try {
+    for (let n = 0; n < copies; n++) {
+      setStatus(`Printing ${n + 1} of ${copies} (N12, mode ${mode})...`);
+      for (const p of job.pre) { await writeBytes(p); await sleep(30); }
+      const body = new Uint8Array(job.head.length + job.data.length);
+      body.set(job.head, 0); body.set(job.data, job.head.length);
+      for (let i = 0; i < body.length; i += chunk) { await writeBytes(body.slice(i, i + chunk)); await sleep(chunk <= 20 ? 8 : 15); }
+      await sleep(1500);                          // let the printer stage the image before the end/feed command
+      await writeBytes(job.end);
+      log(`N12: sent ${body.length + job.end.length} bytes (${job.rows} rows x ${job.bytesPerRow}), ${chunk}-byte packets, mode ${mode}`);
+      await sleep(1500);                          // keep the link up while it feeds
+    }
+    setStatus(`Sent ${copies} label${copies > 1 ? "s" : ""} to the N12.`, "ok");
+  } catch (e) {
+    log(`N12 print error: ${e}`);
+    setStatus(`Print failed: ${e.message || e}. Try reconnecting, or a smaller packet size.`, "bad");
+  }
+  updateButtons();
+}
+
+function applyProfile() {
+  const prof = PROFILES[ptype()];
+  localStorage.setItem("ovcPtype", ptype());
+  $("#n12opts").hidden = ptype() !== "n12";
+  const saved = Number(localStorage.getItem("ovcSize_" + ptype()));
+  const sel = $("#size"); sel.innerHTML = "";
+  for (const [v, label] of prof.sizes) { const o = document.createElement("option"); o.value = v; o.textContent = label; sel.appendChild(o); }
+  sel.value = prof.sizes.some(([v]) => v === saved) ? saved : prof.def;
+  refreshPreview();
 }
 
 // ---------- Label layout (port of /workspace/labels/make_labels.py) ----------
@@ -236,12 +336,12 @@ function tidySet(year, s) {
   s = s.replace(/\s*\([^)]*\?[^)]*\)/g, "").trim().replace(/\bauto\b/gi, "Auto");
   return (y && !s.startsWith(y)) ? `${y} ${s}`.trim() : s;
 }
-function buildLines(c) {
+function buildLines(c, short) {
   const player = (c.player || "").trim();
   let setLine = tidySet(c.year, c.set);
   let par = tidyParallel(c.parallel);
   const serial = (c.serial || "").trim();
-  if (serial && !par.includes(serial) && !par.includes(serial.replace(/^#/, ""))) par = par ? `${par}  ${serial}` : serial;
+  if (serial && !par.includes(serial) && !par.includes(serial.replace(/^#/, ""))) par = par ? (short ? `${serial}  ${par}` : `${par}  ${serial}`) : serial;
   if (/^RC$/i.test(par) && /\bRC\b/.test(setLine)) par = "";
   if (/\bAuto\b/i.test(par)) setLine = setLine.replace(/\s*\bAuto\b/gi, "").trim();
   if (c.caseHit) par = `CASE HIT  ${par}`.trim();
@@ -277,10 +377,11 @@ function renderLabel(drawFn, lengthMm) {
 
 function drawCard(c) {
   return (ctx, W, H) => {
-    const L = buildLines(c);
+    const short = W < 300 * S;   // 26/30 mm labels: serial first, smaller price so key info survives
+    const L = buildLines(c, short);
     const pad = 4 * S, gap = 3 * S;
     // Price on the right
-    let priceSize = H >= 96 * S ? 22 : 18, pw = 0, priceX = W - pad;
+    let priceSize = short ? 18 : (H >= 96 * S ? 22 : 18), pw = 0, priceX = W - pad;
     if (L.price) {
       ctx.font = fnt(priceSize, true); pw = ctx.measureText(L.price).width;
       while (pw > W / 3 && priceSize > 10) { priceSize--; ctx.font = fnt(priceSize, true); pw = ctx.measureText(L.price).width; }
@@ -319,9 +420,10 @@ function drawTest(ctx, W, H) {
   const lw = 2 * S;
   ctx.lineWidth = lw; ctx.strokeRect(lw / 2, lw / 2, W - lw, H - lw);
   ctx.font = fnt(20, true); ctx.fillText("OVC TEST", 10 * S, 40 * S);
-  ctx.font = fnt(11, false); ctx.fillText("Phomemo D30  12 mm", 10 * S, 60 * S);
+  ctx.font = fnt(11, false); ctx.fillText(`${PROFILES[ptype()].name}  12 mm`, 10 * S, 60 * S);
   ctx.fillText("Top edge \u2191   reads left \u2192 right", 10 * S, 80 * S);
   // checker block on the right shows print darkness / alignment
+  if (W < 300 * S) return;   // short labels: skip the checker block so it doesn't cover the text
   const cs = 6 * S, x0 = W - 10 * S - 8 * cs, y0 = (H - 8 * cs) / 2;
   for (let r = 0; r < 8; r++) for (let q = 0; q < 8; q++) if ((r + q) % 2 === 0) ctx.fillRect(x0 + q * cs, y0 + r * cs, cs, cs);
 }
@@ -341,7 +443,7 @@ function refreshPreview() {
   if (!selected) return;
   current = renderLabel(drawCard(selected), lengthMm());
   showPreview(current);
-  $("#previewInfo").textContent = `${selected.id}: ${selected.player}. ${current.W} x ${current.H} dots (${lengthMm()} x 12 mm).`;
+  $("#previewInfo").textContent = `${selected.id}: ${selected.player}. ${current.W} x ${current.H} dots (${$("#size").selectedOptions[0].textContent} label, ${PROFILES[ptype()].name}).`;
   updateButtons();
 }
 function selectCard(c, scroll) {
@@ -391,7 +493,10 @@ async function loadCards() {
 $("#connectBtn").addEventListener("click", () => connect(false));
 $("#connectAllBtn").addEventListener("click", () => connect(true));
 $("#search").addEventListener("input", renderList);
-$("#size").addEventListener("change", () => { localStorage.setItem("ovcSize", $("#size").value); refreshPreview(); });
+$("#size").addEventListener("change", () => { localStorage.setItem("ovcSize_" + ptype(), $("#size").value); refreshPreview(); });
+$("#ptype").addEventListener("change", applyProfile);
+$("#n12mode").addEventListener("change", () => localStorage.setItem("ovcN12mode", $("#n12mode").value));
+$("#n12chunk").addEventListener("change", () => localStorage.setItem("ovcN12chunk", $("#n12chunk").value));
 $("#flip").addEventListener("change", () => localStorage.setItem("ovcFlip", $("#flip").checked ? "1" : "0"));
 $("#printBtn").addEventListener("click", () => {
   const n = Math.max(1, Math.min(20, parseInt($("#copies").value, 10) || 1));
@@ -400,14 +505,19 @@ $("#printBtn").addEventListener("click", () => {
 $("#testBtn").addEventListener("click", () => { const t = renderLabel(drawTest, lengthMm()); showPreview(t); printBits(t.bits, t.W, t.H, 1).then(() => refreshPreview()); });
 
 if (localStorage.getItem("ovcFlip") === "1") $("#flip").checked = true;
-if (localStorage.getItem("ovcSize")) $("#size").value = localStorage.getItem("ovcSize");
+if (localStorage.getItem("ovcSize") && !localStorage.getItem("ovcSize_d30")) localStorage.setItem("ovcSize_d30", localStorage.getItem("ovcSize"));
+{ const q = (new URLSearchParams(location.search).get("printer") || "").toLowerCase();
+  $("#ptype").value = PROFILES[q] ? q : (PROFILES[localStorage.getItem("ovcPtype")] ? localStorage.getItem("ovcPtype") : "d30"); }
+if (localStorage.getItem("ovcN12mode")) $("#n12mode").value = localStorage.getItem("ovcN12mode");
+if (localStorage.getItem("ovcN12chunk")) $("#n12chunk").value = localStorage.getItem("ovcN12chunk");
+applyProfile();
 if (!navigator.bluetooth) {
   const w = $("#btWarn"); w.hidden = false;
   w.textContent = "Bluetooth isn't available in this browser. On iPhone, install the free Bluefy app and open this page there. (Safari and Chrome on iPhone can't do Bluetooth.)";
 }
 loadCards();
 // Exposed for testing
-window.__ovc = { renderLabel, drawCard, drawTest, toRaster, buildLines };
+window.__ovc = { renderLabel, drawCard, drawTest, toRaster, buildLines, n12Job };
 </script>
 </body>
 </html>
