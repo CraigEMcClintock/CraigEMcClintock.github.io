@@ -95,6 +95,7 @@
       </label>
       <label class="inline">Copies <input id="copies" type="number" min="1" max="20" value="1"></label>
       <label class="inline"><input id="flip" type="checkbox"> Flip 180&deg;</label>
+      <label class="inline"><input id="qr" type="checkbox" checked> Include QR</label>
     </div>
     <div class="row" style="margin-top:10px">
       <button id="printBtn" class="grow" disabled>Print label</button>
@@ -110,6 +111,7 @@
   </section>
 </main>
 
+<script src="qrcode.js"></script>
 <script>
 "use strict";
 // ---------- Phomemo D30 protocol ----------
@@ -372,10 +374,82 @@ function renderLabel(drawFn, lengthMm) {
     const lum = 0.299 * px[i * 4] + 0.587 * px[i * 4 + 1] + 0.114 * px[i * 4 + 2];
     bits[i] = lum > 165 ? 0 : 1;
   }
-  return { bits, W, H };
+  if (drawFn.after) drawFn.after(bits, W, H);
+  return { bits, W, H, qr: drawFn.qr || null };
 }
 
+// ---------- QR code ----------
+// The QR holds a short link; /404.html on this site turns /C/<ID> into the AppSheet deep link
+// (edit the AppSheet table/view in /c/link.js). Uppercase so it fits QR alphanumeric mode -> version 2 (25x25).
+const QR_SHORT_BASE = "HTTPS://CRAIGEMCCLINTOCK.GITHUB.IO/C/";
+const QR_MODULE = 3;                       // dots per module at 203 dpi (0.375 mm)
+function qrUrl(id) { return QR_SHORT_BASE + String(id || "").toUpperCase(); }
+function makeQR(text) {
+  const alnum = /^[0-9A-Z $%*+\-.\/:]*$/.test(text);
+  for (const ecc of ["M", "L"]) {
+    const q = qrcode(0, ecc); q.addData(text, alnum ? "Alphanumeric" : "Byte"); q.make();
+    if (q.getModuleCount() <= 25 || ecc === "L") return q;   // prefer M if it still fits version 2
+  }
+}
+function qrOn() { return $("#qr").checked; }
+
 function drawCard(c) {
+  return (qrOn() && c.id) ? drawCardQR(c) : drawCardPlain(c);
+}
+
+// Label with a QR on the left: QR | player / set / parallel | price over ID.
+function drawCardQR(c) {
+  const q = makeQR(qrUrl(c.id)), n = q.getModuleCount();
+  let mod = QR_MODULE; while (n * mod > HEAD_DOTS - 12 && mod > 2) mod--;
+  const qs = n * mod, qx = 6, qy = Math.floor((HEAD_DOTS - qs) / 2);   // >= 2 module quiet zone left
+  const fn = (ctx, W, H) => {
+    const short = W < 300 * S;
+    const L = buildLines(c, true);   // serial first: the text column is narrower with a QR
+    const pad = 4 * S, gap = 3 * S;
+    let priceSize = short ? 16 : 20, pw = 0;
+    if (L.price) {
+      ctx.font = fnt(priceSize, true); pw = ctx.measureText(L.price).width;
+      while (pw > W / 4 && priceSize > 10) { priceSize--; ctx.font = fnt(priceSize, true); pw = ctx.measureText(L.price).width; }
+    }
+    const idSize = short ? 9 : 10;
+    ctx.font = fnt(idSize, true); const idB = inkBox(ctx, L.id);
+    const badgeW = idB.w + 5 * S, badgeH = (idSize + 3) * S;
+    const colW2 = Math.max(pw, badgeW), colX = W - pad - colW2;
+    let pb = { asc: 0, desc: 0 };
+    if (L.price) { ctx.font = fnt(priceSize, true); pb = inkBox(ctx, L.price); }
+    const stackH = (pb.asc + pb.desc) + 3 * S + badgeH;
+    let sy = (H - stackH) / 2;
+    if (L.price) { ctx.font = fnt(priceSize, true); ctx.fillText(L.price, W - pad - pw, sy + pb.asc); }
+    sy += pb.asc + pb.desc + 3 * S;
+    const bx = W - pad - badgeW;
+    ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(bx, sy, badgeW, badgeH, 2 * S); else ctx.rect(bx, sy, badgeW, badgeH); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.font = fnt(idSize, true);
+    ctx.fillText(L.id, bx + (badgeW - idB.w) / 2, sy + (badgeH - (idB.asc + idB.desc)) / 2 + idB.asc);
+    ctx.fillStyle = "#000";
+    const left = (qx + qs + 5) * S, right = colX - gap, colW = Math.max(20 * S, right - left);
+    const twoLine = !L.par, nameSize = short ? (twoLine ? 15 : 14) : (twoLine ? 17 : 15), bodySize = short ? 10 : (twoLine ? 12 : 11);
+    const lines = [];
+    if (L.player) lines.push(fitText(ctx, L.player, nameSize, true, colW, 9));
+    if (L.setLine) lines.push(fitText(ctx, L.setLine, bodySize, false, colW, 8));
+    if (L.par) lines.push(fitText(ctx, L.par, bodySize, true, colW, 8));
+    const boxes = lines.map((ln) => { ctx.font = ln.font; return inkBox(ctx, ln.text); });
+    const lineGap = 2 * S;
+    const blockH = boxes.reduce((a, b) => a + b.asc + b.desc, 0) + lineGap * Math.max(0, lines.length - 1);
+    let y = Math.max(pad, (H - blockH) / 2);
+    lines.forEach((ln, i) => { ctx.font = ln.font; ctx.fillText(ln.text, left, y + boxes[i].asc); y += boxes[i].asc + boxes[i].desc + lineGap; });
+  };
+  // Stamp the QR straight into the 1-bit image so every module is exactly mod x mod dots.
+  fn.after = (bits, W, H) => {
+    for (let y = qy - 2 * mod; y < qy + qs + 2 * mod; y++) for (let x = qx - 2 * mod; x < qx + qs + 2 * mod; x++)
+      if (x >= 0 && y >= 0 && x < W && y < H) bits[y * W + x] = 0;
+    for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k))
+      for (let dy = 0; dy < mod; dy++) for (let dx = 0; dx < mod; dx++) bits[(qy + r * mod + dy) * W + qx + k * mod + dx] = 1;
+  };
+  fn.qr = { url: qrUrl(c.id), version: (n - 17) / 4, modules: n, moduleDots: mod, sizeDots: qs };
+  return fn;
+}
+
+function drawCardPlain(c) {
   return (ctx, W, H) => {
     const short = W < 300 * S;   // 26/30 mm labels: serial first, smaller price so key info survives
     const L = buildLines(c, short);
@@ -443,7 +517,8 @@ function refreshPreview() {
   if (!selected) return;
   current = renderLabel(drawCard(selected), lengthMm());
   showPreview(current);
-  $("#previewInfo").textContent = `${selected.id}: ${selected.player}. ${current.W} x ${current.H} dots (${$("#size").selectedOptions[0].textContent} label, ${PROFILES[ptype()].name}).`;
+  $("#previewInfo").textContent = `${selected.id}: ${selected.player}. ${current.W} x ${current.H} dots (${$("#size").selectedOptions[0].textContent} label, ${PROFILES[ptype()].name}).` +
+    (current.qr ? ` QR: version ${current.qr.version}, ${current.qr.modules}x${current.qr.modules} at ${current.qr.moduleDots} dots/module (${(current.qr.sizeDots / 8).toFixed(1)} mm), opens ${current.qr.url}` : "");
   updateButtons();
 }
 function selectCard(c, scroll) {
@@ -495,6 +570,7 @@ $("#connectAllBtn").addEventListener("click", () => connect(true));
 $("#search").addEventListener("input", renderList);
 $("#size").addEventListener("change", () => { localStorage.setItem("ovcSize_" + ptype(), $("#size").value); refreshPreview(); });
 $("#ptype").addEventListener("change", applyProfile);
+$("#qr").addEventListener("change", () => { localStorage.setItem("ovcQR", $("#qr").checked ? "1" : "0"); refreshPreview(); });
 $("#n12mode").addEventListener("change", () => localStorage.setItem("ovcN12mode", $("#n12mode").value));
 $("#n12chunk").addEventListener("change", () => localStorage.setItem("ovcN12chunk", $("#n12chunk").value));
 $("#flip").addEventListener("change", () => localStorage.setItem("ovcFlip", $("#flip").checked ? "1" : "0"));
@@ -510,6 +586,7 @@ if (localStorage.getItem("ovcSize") && !localStorage.getItem("ovcSize_d30")) loc
   $("#ptype").value = PROFILES[q] ? q : (PROFILES[localStorage.getItem("ovcPtype")] ? localStorage.getItem("ovcPtype") : "d30"); }
 if (localStorage.getItem("ovcN12mode")) $("#n12mode").value = localStorage.getItem("ovcN12mode");
 if (localStorage.getItem("ovcN12chunk")) $("#n12chunk").value = localStorage.getItem("ovcN12chunk");
+if (localStorage.getItem("ovcQR") === "0") $("#qr").checked = false;
 applyProfile();
 if (!navigator.bluetooth) {
   const w = $("#btWarn"); w.hidden = false;
@@ -517,7 +594,7 @@ if (!navigator.bluetooth) {
 }
 loadCards();
 // Exposed for testing
-window.__ovc = { renderLabel, drawCard, drawTest, toRaster, buildLines, n12Job };
+window.__ovc = { renderLabel, drawCard, drawTest, toRaster, buildLines, n12Job, qrUrl, makeQR };
 </script>
 </body>
 </html>
