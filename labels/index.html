@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>OVC Label Printer (Phomemo D30)</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<style>
+  :root { --ink:#111; --muted:#666; --line:#ddd; --accent:#0b5cff; --ok:#0a7d32; --bad:#b00020; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color:var(--ink); background:#f6f6f4; }
+  header { background:#111; color:#fff; padding:14px 16px calc(14px) 16px; }
+  header h1 { margin:0; font-size:18px; }
+  header p { margin:2px 0 0; font-size:13px; color:#bbb; }
+  main { max-width:640px; margin:0 auto; padding:12px; }
+  section { background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:12px; }
+  h2 { font-size:15px; margin:0 0 8px; }
+  button { font:inherit; font-size:16px; border:0; border-radius:10px; padding:12px 14px; background:var(--accent); color:#fff; cursor:pointer; }
+  button.secondary { background:#e9e9e6; color:var(--ink); }
+  button:disabled { opacity:.45; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .grow { flex:1; }
+  #status { font-size:14px; margin-top:8px; }
+  #status.ok { color:var(--ok); } #status.bad { color:var(--bad); }
+  input[type=search], select, input[type=number] { font:inherit; font-size:16px; padding:10px; border:1px solid var(--line); border-radius:10px; width:100%; }
+  input[type=number] { width:80px; }
+  #list { list-style:none; margin:8px 0 0; padding:0; max-height:300px; overflow:auto; border:1px solid var(--line); border-radius:10px; }
+  #list li { padding:10px; border-bottom:1px solid #eee; cursor:pointer; display:flex; gap:8px; align-items:baseline; }
+  #list li:last-child { border-bottom:0; }
+  #list li.sel { background:#eaf1ff; }
+  #list .id { font-weight:700; font-family:ui-monospace, Menlo, monospace; min-width:52px; }
+  #list .p { margin-left:auto; font-weight:700; }
+  #list .sub { color:var(--muted); font-size:13px; display:block; }
+  .previewWrap { background:repeating-linear-gradient(45deg,#eee,#eee 6px,#f8f8f8 6px,#f8f8f8 12px); padding:12px; border-radius:10px; text-align:center; }
+  #preview { width:100%; max-width:560px; image-rendering:pixelated; image-rendering:crisp-edges; background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.25); border-radius:4px; }
+  .muted { color:var(--muted); font-size:13px; }
+  label.inline { display:flex; gap:6px; align-items:center; font-size:14px; }
+  details { font-size:14px; } details pre { white-space:pre-wrap; font-size:12px; background:#f3f3f3; padding:8px; border-radius:8px; max-height:200px; overflow:auto; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Ohio Valley Collects: Label Printer</h1>
+  <p>Phomemo D30, 12 mm labels. Open in the Bluefy browser on iPhone.</p>
+</header>
+<main>
+  <section>
+    <h2>1. Printer</h2>
+    <div class="row">
+      <button id="connectBtn">Connect printer</button>
+      <button id="connectAllBtn" class="secondary">Not listed? Show all</button>
+      <button id="testBtn" class="secondary" disabled>Print test</button>
+    </div>
+    <div id="status">Not connected.</div>
+    <div id="btWarn" class="muted" hidden></div>
+  </section>
+
+  <section>
+    <h2>2. Pick a card</h2>
+    <input id="search" type="search" placeholder="Search: F013, Favre, Prizm, /99 ..." autocomplete="off">
+    <ul id="list"></ul>
+    <div class="muted" id="countLine"></div>
+  </section>
+
+  <section>
+    <h2>3. Preview and print</h2>
+    <div class="previewWrap"><canvas id="preview" width="320" height="96"></canvas></div>
+    <p class="muted" id="previewInfo">Pick a card to see its label.</p>
+    <div class="row">
+      <label class="inline">Size
+        <select id="size" style="width:auto">
+          <option value="40">12 x 40 mm</option>
+          <option value="30">12 x 30 mm</option>
+          <option value="50">12 x 50 mm</option>
+        </select>
+      </label>
+      <label class="inline">Copies <input id="copies" type="number" min="1" max="20" value="1"></label>
+      <label class="inline"><input id="flip" type="checkbox"> Flip 180&deg;</label>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button id="printBtn" class="grow" disabled>Print label</button>
+    </div>
+    <p class="muted">If the label comes out upside down, tick "Flip 180&deg;" (it's remembered).</p>
+  </section>
+
+  <section>
+    <details>
+      <summary>Log (for troubleshooting)</summary>
+      <pre id="log"></pre>
+    </details>
+  </section>
+</main>
+
+<script>
+"use strict";
+// ---------- Phomemo D30 protocol ----------
+// Sources: odensc/phomemo-d30-web-bluetooth (src/printer.js), polskafan/phomemo_d30 (print_text.py),
+// dmsc/web-label-printer (src/App.svelte), catdogmaus/D30printerPWA (printer.js).
+const SERVICE = "0000ff00-0000-1000-8000-00805f9b34fb";
+const WRITE_CHAR = "0000ff02-0000-1000-8000-00805f9b34fb";
+const HEAD_DOTS = 96;          // 12 mm at 203 dpi (8 dots/mm)
+const DOTS_PER_MM = 8;
+const CHUNK = 128;             // bytes per BLE write (what the open-source tools use)
+
+const $ = (s) => document.querySelector(s);
+const logEl = $("#log");
+function log(msg) { const t = new Date().toLocaleTimeString(); logEl.textContent += `[${t}] ${msg}\n`; console.log(msg); }
+function setStatus(msg, cls) { const s = $("#status"); s.textContent = msg; s.className = cls || ""; }
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+let device = null, writeChar = null;
+
+async function connect(showAll) {
+  if (!navigator.bluetooth) {
+    setStatus("This browser has no Bluetooth. On iPhone, open this page in the free Bluefy app.", "bad");
+    return;
+  }
+  try {
+    setStatus("Looking for printer...");
+    const opts = showAll
+      ? { acceptAllDevices: true, optionalServices: [SERVICE] }
+      : { filters: [{ namePrefix: "D30" }, { namePrefix: "D35" }, { namePrefix: "Q30" }, { namePrefix: "Phomemo" }, { services: [SERVICE] }],
+          optionalServices: [SERVICE] };
+    device = await navigator.bluetooth.requestDevice(opts);
+    log(`Picked device: ${device.name || "(no name)"}`);
+    device.addEventListener("gattserverdisconnected", () => {
+      writeChar = null; setStatus("Printer disconnected. Tap Connect printer again.", "bad"); updateButtons(); log("Disconnected");
+    });
+    const server = await device.gatt.connect();
+    log("GATT connected");
+    try {
+      const svc = await server.getPrimaryService(SERVICE);
+      writeChar = await svc.getCharacteristic(WRITE_CHAR);
+    } catch (e) {
+      log(`ff00/ff02 not found (${e}), scanning for any writable characteristic`);
+      const svcs = await server.getPrimaryServices();
+      for (const s of svcs) {
+        try {
+          for (const c of await s.getCharacteristics()) {
+            if (c.properties.write || c.properties.writeWithoutResponse) { writeChar = c; break; }
+          }
+        } catch (_) {}
+        if (writeChar) break;
+      }
+    }
+    if (!writeChar) throw new Error("Connected, but no printable channel found. Is this a Phomemo D30?");
+    log(`Using characteristic ${writeChar.uuid}`);
+    setStatus(`Connected to ${device.name || "printer"}.`, "ok");
+  } catch (e) {
+    log(`Connect error: ${e}`);
+    if (e && e.name === "NotFoundError") setStatus("No printer picked. Make sure the D30 is on and not connected in Print Master, then try again.", "bad");
+    else setStatus(`Could not connect: ${e.message || e}`, "bad");
+  }
+  updateButtons();
+}
+
+async function writeBytes(bytes) {
+  const c = writeChar;
+  if (c.properties.write && c.writeValueWithResponse) return c.writeValueWithResponse(bytes);
+  if (c.properties.writeWithoutResponse && c.writeValueWithoutResponse) return c.writeValueWithoutResponse(bytes);
+  return c.writeValue(bytes);
+}
+
+// Landscape 1-bit label (W x 96, true=black) -> D30 raster bytes.
+// The head is 96 dots across the tape, so the label is rotated 90 degrees:
+// each printer row = one column of the landscape label.
+function toRaster(bits, W, H, flip) {
+  const bytesPerRow = HEAD_DOTS / 8;   // 12
+  const rows = W;                      // label length in dots
+  const out = new Uint8Array(bytesPerRow * rows);
+  for (let py = 0; py < rows; py++) {
+    for (let px = 0; px < HEAD_DOTS; px++) {
+      // Same rotation as odensc's canvas (rotate +90deg): label x -> feed direction, label top -> right edge of head.
+      const lx = flip ? (W - 1 - py) : py;
+      const ly = flip ? px : (H - 1 - px);
+      if (bits[ly * W + lx]) out[py * bytesPerRow + (px >> 3)] |= (0x80 >> (px & 7));
+    }
+  }
+  return { data: out, bytesPerRow, rows };
+}
+
+async function printBits(bits, W, H, copies) {
+  if (!writeChar) { setStatus("Connect the printer first.", "bad"); return; }
+  const flip = $("#flip").checked;
+  const { data, bytesPerRow, rows } = toRaster(bits, W, H, flip);
+  $("#printBtn").disabled = true; $("#testBtn").disabled = true;
+  try {
+    for (let n = 0; n < copies; n++) {
+      setStatus(`Printing ${n + 1} of ${copies}...`);
+      // ESC @ (init), then GS v 0 m xL xH yL yH (raster image, xL/xH = bytes per row, yL/yH = rows)
+      const header = new Uint8Array([0x1b, 0x40, 0x1d, 0x76, 0x30, 0x00,
+        bytesPerRow & 0xff, (bytesPerRow >> 8) & 0xff, rows & 0xff, (rows >> 8) & 0xff]);
+      await writeBytes(header);
+      for (let i = 0; i < data.length; i += CHUNK) {
+        await writeBytes(data.slice(i, i + CHUNK));
+        await sleep(15);
+      }
+      await writeBytes(new Uint8Array([0x1b, 0x64, 0x00]));   // ESC d 0: end / feed to next label
+      log(`Sent ${data.length} bytes (${rows} rows x ${bytesPerRow} bytes)`);
+      await sleep(600);
+    }
+    setStatus(`Printed ${copies} label${copies > 1 ? "s" : ""}.`, "ok");
+  } catch (e) {
+    log(`Print error: ${e}`);
+    setStatus(`Print failed: ${e.message || e}. Try reconnecting.`, "bad");
+  }
+  updateButtons();
+}
+
+// ---------- Label layout (port of /workspace/labels/make_labels.py) ----------
+const S = 4;  // render at 4x, then threshold down
+const FONT_STACK = '"DejaVu Sans", "Helvetica Neue", Helvetica, Arial, sans-serif';
+const fnt = (size, bold) => `${bold ? "bold " : ""}${size * S}px ${FONT_STACK}`;
+
+function fmtPrice(raw) {
+  raw = String(raw || "").trim(); if (!raw) return "";
+  const n = Number(raw.replace(/^\$/, ""));
+  if (!isFinite(n)) return raw.startsWith("$") ? raw : "$" + raw;
+  return Number.isInteger(n) ? `$${n}` : `$${n.toFixed(2)}`;
+}
+function tidyParallel(t) {
+  t = String(t || "").trim(); if (!t) return "";
+  t = t.replace(/\bautograph\b/gi, "Auto").replace(/\brookie\b/gi, "RC");
+  const parts = t.split(/(\s+|,|\/)/).map((w) => {
+    const low = w.toLowerCase();
+    if (low === "auto") return "Auto";
+    if (["rc", "psa", "bgs", "sgc", "ssp", "sp"].includes(low)) return w.toUpperCase();
+    if (/^[A-Za-z][\w']*$/.test(w)) return w[0].toUpperCase() + w.slice(1);
+    return w;
+  });
+  return parts.join("").replace(/\s+,/g, ",").replace(/\s{2,}/g, " ").replace(/^[ ,]+|[ ,]+$/g, "");
+}
+function tidySet(year, s) {
+  s = String(s || "").trim(); const y = String(year || "").trim();
+  s = s.replace(/\s*\([^)]*\?[^)]*\)/g, "").trim().replace(/\bauto\b/gi, "Auto");
+  return (y && !s.startsWith(y)) ? `${y} ${s}`.trim() : s;
+}
+function buildLines(c) {
+  const player = (c.player || "").trim();
+  let setLine = tidySet(c.year, c.set);
+  let par = tidyParallel(c.parallel);
+  const serial = (c.serial || "").trim();
+  if (serial && !par.includes(serial) && !par.includes(serial.replace(/^#/, ""))) par = par ? `${par}  ${serial}` : serial;
+  if (/^RC$/i.test(par) && /\bRC\b/.test(setLine)) par = "";
+  if (/\bAuto\b/i.test(par)) setLine = setLine.replace(/\s*\bAuto\b/gi, "").trim();
+  if (c.caseHit) par = `CASE HIT  ${par}`.trim();
+  return { id: c.id, player, setLine, par, price: fmtPrice(c.price) };
+}
+function fitText(ctx, text, size, bold, maxW, minSize) {
+  for (let s = size; s >= minSize; s--) { ctx.font = fnt(s, bold); if (ctx.measureText(text).width <= maxW) return { text, font: ctx.font }; }
+  ctx.font = fnt(minSize, bold); let t = text;
+  while (t && ctx.measureText(t + "\u2026").width > maxW) t = t.slice(0, -1).replace(/[ ,\/-]+$/, "");
+  return { text: t !== text ? t + "\u2026" : t, font: ctx.font };
+}
+function inkBox(ctx, text) { const m = ctx.measureText(text); return { asc: m.actualBoundingBoxAscent, desc: m.actualBoundingBoxDescent, w: m.width }; }
+
+// Returns { bits: Uint8Array(W*H) 1=black, W, H }
+function renderLabel(drawFn, lengthMm) {
+  const W = lengthMm * DOTS_PER_MM, H = HEAD_DOTS;
+  const big = document.createElement("canvas"); big.width = W * S; big.height = H * S;
+  const ctx = big.getContext("2d");
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, big.width, big.height); ctx.fillStyle = "#000";
+  drawFn(ctx, big.width, big.height);
+  const small = document.createElement("canvas"); small.width = W; small.height = H;
+  const sctx = small.getContext("2d");
+  sctx.imageSmoothingEnabled = true; sctx.imageSmoothingQuality = "high";
+  sctx.drawImage(big, 0, 0, W, H);
+  const px = sctx.getImageData(0, 0, W, H).data;
+  const bits = new Uint8Array(W * H);
+  for (let i = 0; i < W * H; i++) {
+    const lum = 0.299 * px[i * 4] + 0.587 * px[i * 4 + 1] + 0.114 * px[i * 4 + 2];
+    bits[i] = lum > 165 ? 0 : 1;
+  }
+  return { bits, W, H };
+}
+
+function drawCard(c) {
+  return (ctx, W, H) => {
+    const L = buildLines(c);
+    const pad = 4 * S, gap = 3 * S;
+    // Price on the right
+    let priceSize = H >= 96 * S ? 22 : 18, pw = 0, priceX = W - pad;
+    if (L.price) {
+      ctx.font = fnt(priceSize, true); pw = ctx.measureText(L.price).width;
+      while (pw > W / 3 && priceSize > 10) { priceSize--; ctx.font = fnt(priceSize, true); pw = ctx.measureText(L.price).width; }
+      priceX = W - pad - pw;
+    }
+    // ID badge on the left
+    ctx.font = fnt(13, true);
+    const idB = inkBox(ctx, L.id);
+    const boxH = 18 * S, boxW = idB.w + 8 * S, boxY = (H - boxH) / 2;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(pad, boxY, boxW, boxH, 3 * S); else ctx.rect(pad, boxY, boxW, boxH);
+    ctx.fill();
+    ctx.fillStyle = "#fff";
+    ctx.fillText(L.id, pad + (boxW - idB.w) / 2, boxY + (boxH - (idB.asc + idB.desc)) / 2 + idB.asc);
+    ctx.fillStyle = "#000";
+
+    const left = pad + boxW + gap + S, right = priceX - gap, colW = Math.max(20 * S, right - left);
+    const twoLine = !L.par, nameSize = twoLine ? 18 : 16, bodySize = twoLine ? 13 : 11;
+    const lines = [];
+    if (L.player) lines.push(fitText(ctx, L.player, nameSize, true, colW, 9));
+    if (L.setLine) lines.push(fitText(ctx, L.setLine, bodySize, false, colW, 8));
+    if (L.par) lines.push(fitText(ctx, L.par, bodySize, true, colW, 8));
+    const boxes = lines.map((ln) => { ctx.font = ln.font; return inkBox(ctx, ln.text); });
+    const lineGap = 2 * S;
+    const blockH = boxes.reduce((a, b) => a + b.asc + b.desc, 0) + lineGap * Math.max(0, lines.length - 1);
+    let y = Math.max(pad, (H - blockH) / 2);
+    lines.forEach((ln, i) => { ctx.font = ln.font; ctx.fillText(ln.text, left, y + boxes[i].asc); y += boxes[i].asc + boxes[i].desc + lineGap; });
+    if (L.price) {
+      ctx.font = fnt(priceSize, true); const pb = inkBox(ctx, L.price);
+      ctx.fillText(L.price, priceX, (H - (pb.asc + pb.desc)) / 2 + pb.asc);
+    }
+  };
+}
+
+function drawTest(ctx, W, H) {
+  const lw = 2 * S;
+  ctx.lineWidth = lw; ctx.strokeRect(lw / 2, lw / 2, W - lw, H - lw);
+  ctx.font = fnt(20, true); ctx.fillText("OVC TEST", 10 * S, 40 * S);
+  ctx.font = fnt(11, false); ctx.fillText("Phomemo D30  12 mm", 10 * S, 60 * S);
+  ctx.fillText("Top edge \u2191   reads left \u2192 right", 10 * S, 80 * S);
+  // checker block on the right shows print darkness / alignment
+  const cs = 6 * S, x0 = W - 10 * S - 8 * cs, y0 = (H - 8 * cs) / 2;
+  for (let r = 0; r < 8; r++) for (let q = 0; q < 8; q++) if ((r + q) % 2 === 0) ctx.fillRect(x0 + q * cs, y0 + r * cs, cs, cs);
+}
+
+// ---------- Preview / UI ----------
+let cards = [], selected = null, current = null;
+const preview = $("#preview");
+
+function showPreview(lbl) {
+  preview.width = lbl.W; preview.height = lbl.H;
+  const ctx = preview.getContext("2d"); const img = ctx.createImageData(lbl.W, lbl.H);
+  for (let i = 0; i < lbl.bits.length; i++) { const v = lbl.bits[i] ? 0 : 255; img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = v; img.data[i * 4 + 3] = 255; }
+  ctx.putImageData(img, 0, 0);
+}
+function lengthMm() { return Number($("#size").value) || 40; }
+function refreshPreview() {
+  if (!selected) return;
+  current = renderLabel(drawCard(selected), lengthMm());
+  showPreview(current);
+  $("#previewInfo").textContent = `${selected.id}: ${selected.player}. ${current.W} x ${current.H} dots (${lengthMm()} x 12 mm).`;
+  updateButtons();
+}
+function selectCard(c, scroll) {
+  selected = c;
+  document.querySelectorAll("#list li").forEach((li) => li.classList.toggle("sel", li.dataset.id === c.id));
+  const u = new URL(location.href); u.searchParams.set("id", c.id); history.replaceState(null, "", u);
+  refreshPreview();
+  if (scroll) { const li = document.querySelector(`#list li[data-id="${c.id}"]`); if (li) li.scrollIntoView({ block: "nearest" }); }
+}
+function hay(c) { return [c.id, c.player, c.year, c.set, c.parallel, c.serial, c.price].join(" ").toLowerCase(); }
+function renderList() {
+  const q = $("#search").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const list = $("#list"); list.innerHTML = "";
+  const shown = cards.filter((c) => q.every((w) => hay(c).includes(w)));
+  for (const c of shown) {
+    const li = document.createElement("li"); li.dataset.id = c.id;
+    if (selected && selected.id === c.id) li.classList.add("sel");
+    const id = document.createElement("span"); id.className = "id"; id.textContent = c.id;
+    const mid = document.createElement("span"); mid.textContent = c.player;
+    const sub = document.createElement("span"); sub.className = "sub"; sub.textContent = [c.year, c.set, c.serial].filter(Boolean).join(" ");
+    mid.appendChild(sub);
+    const p = document.createElement("span"); p.className = "p"; p.textContent = fmtPrice(c.price);
+    li.append(id, mid, p); li.addEventListener("click", () => selectCard(c)); list.appendChild(li);
+  }
+  $("#countLine").textContent = `${shown.length} of ${cards.length} unsold cards`;
+}
+function updateButtons() {
+  $("#printBtn").disabled = !(writeChar && current);
+  $("#testBtn").disabled = !writeChar;
+}
+
+async function loadCards() {
+  try {
+    const r = await fetch("cards.json", { cache: "no-store" });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const j = await r.json(); cards = j.cards || [];
+    log(`Loaded ${cards.length} cards (updated ${j.updated || "?"})`);
+  } catch (e) { log(`Could not load cards.json: ${e}`); $("#countLine").textContent = "Could not load the card list."; }
+  renderList();
+  const want = (new URLSearchParams(location.search).get("id") || "").trim().toUpperCase();
+  const hit = want && cards.find((c) => c.id.toUpperCase() === want);
+  if (hit) selectCard(hit, true);
+  else if (want) $("#previewInfo").textContent = `Card ${want} isn't in the unsold list.`;
+  document.body.dataset.ready = "1";
+}
+
+$("#connectBtn").addEventListener("click", () => connect(false));
+$("#connectAllBtn").addEventListener("click", () => connect(true));
+$("#search").addEventListener("input", renderList);
+$("#size").addEventListener("change", () => { localStorage.setItem("ovcSize", $("#size").value); refreshPreview(); });
+$("#flip").addEventListener("change", () => localStorage.setItem("ovcFlip", $("#flip").checked ? "1" : "0"));
+$("#printBtn").addEventListener("click", () => {
+  const n = Math.max(1, Math.min(20, parseInt($("#copies").value, 10) || 1));
+  if (current) printBits(current.bits, current.W, current.H, n);
+});
+$("#testBtn").addEventListener("click", () => { const t = renderLabel(drawTest, lengthMm()); showPreview(t); printBits(t.bits, t.W, t.H, 1).then(() => refreshPreview()); });
+
+if (localStorage.getItem("ovcFlip") === "1") $("#flip").checked = true;
+if (localStorage.getItem("ovcSize")) $("#size").value = localStorage.getItem("ovcSize");
+if (!navigator.bluetooth) {
+  const w = $("#btWarn"); w.hidden = false;
+  w.textContent = "Bluetooth isn't available in this browser. On iPhone, install the free Bluefy app and open this page there. (Safari and Chrome on iPhone can't do Bluetooth.)";
+}
+loadCards();
+// Exposed for testing
+window.__ovc = { renderLabel, drawCard, drawTest, toRaster, buildLines };
+</script>
+</body>
+</html>

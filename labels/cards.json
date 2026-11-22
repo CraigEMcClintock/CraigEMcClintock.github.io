@@ -1,0 +1,765 @@
+{
+ "updated": "2026-11-22",
+ "cards": [
+  {
+   "id": "F001",
+   "player": "Shohei Ohtani",
+   "year": "2018",
+   "set": "Panini Diamond Kings #76",
+   "parallel": "RC, batting, Los Angeles / Angels",
+   "serial": "",
+   "price": "50.0",
+   "caseHit": false
+  },
+  {
+   "id": "F002",
+   "player": "Tom Brady",
+   "year": "2010",
+   "set": "Panini Crown Royale Royalty Materials #2",
+   "parallel": "jersey/memorabilia swatch (shield), Patriots",
+   "serial": "/299",
+   "price": "300.0",
+   "caseHit": false
+  },
+  {
+   "id": "F005",
+   "player": "Raphinha",
+   "year": "2026 (?)",
+   "set": "Leaf Match Ball auto",
+   "parallel": "autograph, Barcelona",
+   "serial": "5/7",
+   "price": "65.0",
+   "caseHit": false
+  },
+  {
+   "id": "F006",
+   "player": "Shohei Ohtani",
+   "year": "2018",
+   "set": "Topps Chrome Freshman Flash #FF-1",
+   "parallel": "RC, Chrome/refractor, Angels",
+   "serial": "",
+   "price": "200.0",
+   "caseHit": false
+  },
+  {
+   "id": "F007",
+   "player": "Drake Maye",
+   "year": "2025",
+   "set": "Panini Select Sparks #SPK-DME",
+   "parallel": "Sparks jersey relic, Patriots",
+   "serial": "",
+   "price": "75.0",
+   "caseHit": false
+  },
+  {
+   "id": "F008",
+   "player": "Shohei Ohtani",
+   "year": "2018",
+   "set": "Topps Chrome #150",
+   "parallel": "RC, pitching, Angels, base Chrome",
+   "serial": "",
+   "price": "525",
+   "caseHit": false
+  },
+  {
+   "id": "F009",
+   "player": "Jac Caglianone",
+   "year": "2026",
+   "set": "Topps Chrome Big Ticket Players #BTP-22",
+   "parallel": "Gold Wave Refractor RC, Royals, 1B/OF, player no. 14",
+   "serial": "/50",
+   "price": "125.0",
+   "caseHit": false
+  },
+  {
+   "id": "F010",
+   "player": "Shohei Ohtani",
+   "year": "2018",
+   "set": "Panini Diamond Kings #73",
+   "parallel": "RC, pitching, Los Angeles / Angels",
+   "serial": "",
+   "price": "50.0",
+   "caseHit": false
+  },
+  {
+   "id": "F011",
+   "player": "Terrell Owens",
+   "year": "2024",
+   "set": "Donruss Optic Downtown! #8",
+   "parallel": "rainbow holo Downtown insert, Cowboys",
+   "serial": "",
+   "price": "225.0",
+   "caseHit": true
+  },
+  {
+   "id": "F012",
+   "player": "Shohei Ohtani",
+   "year": "2018",
+   "set": "Panini Chronicles Luminance #1",
+   "parallel": "RC holo, Angels pitching",
+   "serial": "",
+   "price": "100.0",
+   "caseHit": false
+  },
+  {
+   "id": "F013",
+   "player": "Brett Favre",
+   "year": "2023",
+   "set": "Panini Obsidian Lightning Strike Signatures #LSS-BFA",
+   "parallel": "Electric Etch Yellow auto, Packers",
+   "serial": "8/10",
+   "price": "175.0",
+   "caseHit": false
+  },
+  {
+   "id": "F014",
+   "player": "Ronde Barber",
+   "year": "",
+   "set": "Panini Immaculate Collection",
+   "parallel": "auto + jersey patch, Buccaneers",
+   "serial": "11/35",
+   "price": "50.0",
+   "caseHit": false
+  },
+  {
+   "id": "F016",
+   "player": "Dillon Gabriel",
+   "year": "2025",
+   "set": "Panini Black Rookie Patch Autographs #6",
+   "parallel": "RC auto + patch, Royal parallel, Browns",
+   "serial": "/199",
+   "price": "15.0",
+   "caseHit": false
+  },
+  {
+   "id": "F017",
+   "player": "Jordan Love",
+   "year": "",
+   "set": "Panini Gold Standard",
+   "parallel": "orange/blue/gold parallel, Packers",
+   "serial": "/5",
+   "price": "85.0",
+   "caseHit": false
+  },
+  {
+   "id": "F019",
+   "player": "Patrick Mahomes II",
+   "year": "2020",
+   "set": "Panini Illusions Astounding #11",
+   "parallel": "Astounding Gold parallel, Chiefs",
+   "serial": "20/25",
+   "price": "45.0",
+   "caseHit": false
+  },
+  {
+   "id": "F020",
+   "player": "Terry Bradshaw",
+   "year": "2018",
+   "set": "Panini Encased Century Collection #6",
+   "parallel": "Century Collection jersey relic, Steelers",
+   "serial": "24/50",
+   "price": "30.0",
+   "caseHit": false
+  },
+  {
+   "id": "F022",
+   "player": "Saquon Barkley",
+   "year": "2025",
+   "set": "Topps Resurgence Electro Lights #EL-20",
+   "parallel": "Electro Lights holo insert, Eagles",
+   "serial": "",
+   "price": "75.0",
+   "caseHit": false
+  },
+  {
+   "id": "F024",
+   "player": "Mason Graham",
+   "year": "2025",
+   "set": "Topps Gallery",
+   "parallel": "Round 1 Pick 5 RC autograph, gold/yellow parallel, Browns",
+   "serial": "1/10",
+   "price": "75.0",
+   "caseHit": false
+  },
+  {
+   "id": "F026",
+   "player": "Michael Vick",
+   "year": "",
+   "set": "Panini Select",
+   "parallel": "jersey relic, colorful/tie-dye-style Prizm, Falcons",
+   "serial": "20/99",
+   "price": "20.0",
+   "caseHit": false
+  },
+  {
+   "id": "F027",
+   "player": "Pat Tillman",
+   "year": "2023",
+   "set": "Panini Prizm Draft Picks #100",
+   "parallel": "Purple Wave Prizm, Arizona State",
+   "serial": "",
+   "price": "25.0",
+   "caseHit": false
+  },
+  {
+   "id": "F028",
+   "player": "Victor Wembanyama",
+   "year": "2023 (?)",
+   "set": "Topps Gallery",
+   "parallel": "Round 1 Pick 1, orange parallel, Spurs",
+   "serial": "/50",
+   "price": "200.0",
+   "caseHit": false
+  },
+  {
+   "id": "F029",
+   "player": "Aaron Judge",
+   "year": "2026",
+   "set": "Topps Finest Forces #FIF-7",
+   "parallel": "purple/orange speckle Finest Forces insert, Yankees",
+   "serial": "",
+   "price": "55.0",
+   "caseHit": true
+  },
+  {
+   "id": "F031",
+   "player": "Carter Bryant",
+   "year": "2025-26",
+   "set": "Donruss Unleashed #13",
+   "parallel": "RC, green/red parallel, Spurs",
+   "serial": "/25",
+   "price": "30.0",
+   "caseHit": false
+  },
+  {
+   "id": "F034",
+   "player": "Patrick Mahomes II",
+   "year": "2022 (?)",
+   "set": "Panini Classics #46",
+   "parallel": "Timeless Tributes Green /25 (cracked ice), Chiefs",
+   "serial": "/25",
+   "price": "55.0",
+   "caseHit": false
+  },
+  {
+   "id": "F035",
+   "player": "Kyle Trask",
+   "year": "2021",
+   "set": "Panini Spectra Radiant Rookie Patch Signatures #RRS-KTR",
+   "parallel": "RC auto + 3-color patch, Buccaneers",
+   "serial": "",
+   "price": "10.0",
+   "caseHit": false
+  },
+  {
+   "id": "F036",
+   "player": "Brashard Smith",
+   "year": "2025",
+   "set": "Panini Phoenix #242",
+   "parallel": "Rookie Autographs Silver, RC auto, Chiefs",
+   "serial": "/199",
+   "price": "10.0",
+   "caseHit": false
+  },
+  {
+   "id": "F037",
+   "player": "Saquon Barkley",
+   "year": "2019 (?)",
+   "set": "Panini Immaculate Collegiate #7",
+   "parallel": "Penn State (base /99)",
+   "serial": "/99",
+   "price": "5.0",
+   "caseHit": false
+  },
+  {
+   "id": "F038",
+   "player": "Ronald Acuna Jr.",
+   "year": "2018",
+   "set": "Topps Chrome #193",
+   "parallel": "RC, Braves, base Chrome",
+   "serial": "",
+   "price": "20.0",
+   "caseHit": false
+  },
+  {
+   "id": "F039",
+   "player": "Troy Aikman",
+   "year": "2024",
+   "set": "Topps Midnight #26",
+   "parallel": "Twilight parallel, Cowboys",
+   "serial": "78/99",
+   "price": "12.0",
+   "caseHit": false
+  },
+  {
+   "id": "F040",
+   "player": "Dan Marino",
+   "year": "",
+   "set": "Panini Black",
+   "parallel": "holo/color refractor, Dolphins",
+   "serial": "/75",
+   "price": "12.0",
+   "caseHit": false
+  },
+  {
+   "id": "F041",
+   "player": "Adem Bona",
+   "year": "2024-25 (?)",
+   "set": "Panini Prizm Sensational Signatures",
+   "parallel": "RC auto, green mojo-type parallel, 76ers",
+   "serial": "/8",
+   "price": "20.0",
+   "caseHit": false
+  },
+  {
+   "id": "F042",
+   "player": "Jerry Rice",
+   "year": "2021",
+   "set": "Panini Classics Legends #113",
+   "parallel": "Legends insert, 49ers",
+   "serial": "25/99",
+   "price": "10.0",
+   "caseHit": false
+  },
+  {
+   "id": "F043",
+   "player": "Tee Higgins",
+   "year": "",
+   "set": "Panini",
+   "parallel": "multicolor burst/fireworks-style parallel, Bengals",
+   "serial": "09/50",
+   "price": "80.0",
+   "caseHit": false
+  },
+  {
+   "id": "F044",
+   "player": "Kordell Stewart",
+   "year": "1995",
+   "set": "Signature Rookies Draft '95",
+   "parallel": "auto (inscribed #10), Colorado, Rookies",
+   "serial": "85/7750",
+   "price": "12.0",
+   "caseHit": false
+  },
+  {
+   "id": "F045",
+   "player": "Jaylen Warren",
+   "year": "",
+   "set": "Donruss Optic",
+   "parallel": "gold inner border with rainbow/holo team-logo frame, Steelers",
+   "serial": "/32",
+   "price": "20.0",
+   "caseHit": false
+  },
+  {
+   "id": "F046",
+   "player": "Justin Herbert",
+   "year": "",
+   "set": "Panini Gold Standard Gold Gear",
+   "parallel": "jersey patch, rainbow/orange-green Gold Gear, Chargers",
+   "serial": "/25",
+   "price": "30.0",
+   "caseHit": false
+  },
+  {
+   "id": "F047",
+   "player": "Stephon Gilmore",
+   "year": "2012 (?)",
+   "set": "Panini Contenders Rookie Ticket",
+   "parallel": "RC auto, Bills (CB)",
+   "serial": "",
+   "price": "20.0",
+   "caseHit": false
+  },
+  {
+   "id": "F048",
+   "player": "Tyler Scott",
+   "year": "2023 (?)",
+   "set": "Panini Spectra",
+   "parallel": "RC auto + patch, purple/green sparkle (pulsar-style), Bears",
+   "serial": "",
+   "price": "10.0",
+   "caseHit": false
+  },
+  {
+   "id": "F049",
+   "player": "Irv Smith Jr.",
+   "year": "2019 (?)",
+   "set": "Panini Limited",
+   "parallel": "RC auto + jumbo patch, Tight End, Vikings",
+   "serial": "14/25",
+   "price": "10.0",
+   "caseHit": false
+  },
+  {
+   "id": "F052",
+   "player": "David Njoku",
+   "year": "2025 (?)",
+   "set": "Topps Gallery",
+   "parallel": "Round 1 Pick 29 auto, gold/yellow parallel, Browns",
+   "serial": "/10",
+   "price": "30.0",
+   "caseHit": false
+  },
+  {
+   "id": "F053",
+   "player": "Gunnar Henderson",
+   "year": "",
+   "set": "Topps (All-Star relic)",
+   "parallel": "American League All-Star game-used relic, circular window",
+   "serial": "",
+   "price": "10.0",
+   "caseHit": false
+  },
+  {
+   "id": "F054",
+   "player": "Davante Adams",
+   "year": "",
+   "set": "Panini Select Multiverse",
+   "parallel": "red Multiverse dual jersey relic, Rams / Packers",
+   "serial": "",
+   "price": "7.0",
+   "caseHit": false
+  },
+  {
+   "id": "F055",
+   "player": "Reggie Jackson",
+   "year": "",
+   "set": "Panini Etched in Cooperstown",
+   "parallel": "silver/rainbow holo etched portrait, Oakland, HOF logo",
+   "serial": "",
+   "price": "25.0",
+   "caseHit": false
+  },
+  {
+   "id": "F056",
+   "player": "Jaylen Brown",
+   "year": "",
+   "set": "Topps Midnight",
+   "parallel": "Midnight insert, Celtics",
+   "serial": "23/75",
+   "price": "25.0",
+   "caseHit": false
+  },
+  {
+   "id": "F057",
+   "player": "Aaron Rodgers",
+   "year": "2005",
+   "set": "Topps Football 50th Anniversary #431",
+   "parallel": "RC, Packers, QB",
+   "serial": "",
+   "price": "20.0",
+   "caseHit": false
+  },
+  {
+   "id": "F058",
+   "player": "Jim Zorn",
+   "year": "",
+   "set": "Panini Totally Certified Signatures",
+   "parallel": "auto, Seahawks",
+   "serial": "",
+   "price": "25.0",
+   "caseHit": false
+  },
+  {
+   "id": "F059",
+   "player": "Terry Bradshaw",
+   "year": "",
+   "set": "Topps Finest Field Generals",
+   "parallel": "Field Generals insert, Steelers",
+   "serial": "25/25",
+   "price": "20.0",
+   "caseHit": false
+  },
+  {
+   "id": "F060",
+   "player": "Justin Jefferson",
+   "year": "2020",
+   "set": "Panini Rookies & Stars Training Camp",
+   "parallel": "RC dual jersey patch, 40-yd dash 4.43, Vikings WR",
+   "serial": "/199",
+   "price": "30.0",
+   "caseHit": false
+  },
+  {
+   "id": "F061",
+   "player": "Dak Prescott",
+   "year": "",
+   "set": "Topps",
+   "parallel": "Gold Sand Glitter parallel, Cowboys QB",
+   "serial": "/50",
+   "price": "175.0",
+   "caseHit": false
+  },
+  {
+   "id": "F062",
+   "player": "JuJu Smith-Schuster",
+   "year": "",
+   "set": "Peerless Signatures",
+   "parallel": "auto, Steelers",
+   "serial": "25/25",
+   "price": "15.0",
+   "caseHit": false
+  },
+  {
+   "id": "F063",
+   "player": "Tyler Boyd",
+   "year": "2016",
+   "set": "Panini Honors RC auto",
+   "parallel": "RC auto (inscribed #83), Bengals",
+   "serial": "07/50",
+   "price": "16.0",
+   "caseHit": false
+  },
+  {
+   "id": "F064",
+   "player": "Jordan Addison",
+   "year": "2023",
+   "set": "Panini Origins Rookie Jumbo Jerseys",
+   "parallel": "RC jumbo jersey relic, Vikings",
+   "serial": "/99",
+   "price": "10.0",
+   "caseHit": false
+  },
+  {
+   "id": "F066",
+   "player": "Lawrence Taylor",
+   "year": "",
+   "set": "Panini Spectra Epic Legends",
+   "parallel": "jersey patch, Giants",
+   "serial": "/99",
+   "price": "10.0",
+   "caseHit": false
+  },
+  {
+   "id": "F067",
+   "player": "Jordan Love",
+   "year": "",
+   "set": "Panini Mosaic Visionary",
+   "parallel": "Visionary insert, purple/pink/orange Mosaic, Packers",
+   "serial": "",
+   "price": "45.0",
+   "caseHit": true
+  },
+  {
+   "id": "F069",
+   "player": "Tom Brady",
+   "year": "",
+   "set": "Panini Donruss Elite Spellbound",
+   "parallel": "letter 'A' jersey relic, Buccaneers",
+   "serial": "",
+   "price": "20.0",
+   "caseHit": false
+  },
+  {
+   "id": "F070",
+   "player": "Ben Roethlisberger",
+   "year": "2008",
+   "set": "Donruss Classics Monday Night Heroes",
+   "parallel": "jersey relic, Steelers",
+   "serial": "",
+   "price": "20.0",
+   "caseHit": false
+  },
+  {
+   "id": "F072",
+   "player": "Jacob Misiorowski",
+   "year": "2024",
+   "set": "Panini Select 2024",
+   "parallel": "silver/prizm parallel, Brewers pitcher",
+   "serial": "/49",
+   "price": "45.0",
+   "caseHit": false
+  },
+  {
+   "id": "F073",
+   "player": "Jerry Jeudy",
+   "year": "2020",
+   "set": "Panini Absolute Rookie Materials Auto-Quad #207, PSA 8 NM-MT",
+   "parallel": "RC auto quad-relic, Broncos, PSA 8",
+   "serial": "14/35",
+   "price": "40.0",
+   "caseHit": false
+  },
+  {
+   "id": "F074",
+   "player": "Barry Sanders",
+   "year": "1989",
+   "set": "Topps Traded #83T, PSA 9 MINT",
+   "parallel": "RC, Lions, PSA 9",
+   "serial": "",
+   "price": "60.0",
+   "caseHit": false
+  },
+  {
+   "id": "F075",
+   "player": "Michael Penix Jr.",
+   "year": "2024",
+   "set": "Donruss Optic #279 Purple Shock, PSA 9 MINT",
+   "parallel": "Rated Rookie, Purple Shock parallel, Falcons, PSA 9",
+   "serial": "",
+   "price": "30.0",
+   "caseHit": false
+  },
+  {
+   "id": "F076",
+   "player": "Joe Burrow",
+   "year": "2020",
+   "set": "Panini Mosaic #201 Camo Pink, PSA 9 MINT",
+   "parallel": "RC, Camo Pink mosaic parallel, Bengals, PSA 9",
+   "serial": "",
+   "price": "55.0",
+   "caseHit": false
+  },
+  {
+   "id": "F077",
+   "player": "Tyler Shough",
+   "year": "2025",
+   "set": "Donruss #304 Autograph-Orange, PSA 8 NM-MT",
+   "parallel": "Rated Rookie auto, Orange parallel, Saints, PSA 8",
+   "serial": "",
+   "price": "100.0",
+   "caseHit": false
+  },
+  {
+   "id": "F078",
+   "player": "George Pickens",
+   "year": "2024",
+   "set": "Luminance Fuzion-Green #FUZGPS, PSA 9 MINT",
+   "parallel": "Fuzion Green insert, Steelers, PSA 9",
+   "serial": "/10",
+   "price": "50.0",
+   "caseHit": false
+  },
+  {
+   "id": "F079",
+   "player": "Barry Sanders",
+   "year": "1989",
+   "set": "Pro Set #494, BGS 7.5 Near Mint+",
+   "parallel": "Pro Set Prospect No. 1 Pick, Oklahoma State / Lions, BGS 7.5",
+   "serial": "",
+   "price": "24.0",
+   "caseHit": false
+  },
+  {
+   "id": "F082",
+   "player": "J.J. McCarthy",
+   "year": "2023",
+   "set": "Leaf Rookie #FL11 Exclusive Flag Edition, CCG 10 Gem Mint",
+   "parallel": "Michigan Exclusive Flag Edition, CCG 10",
+   "serial": "",
+   "price": "5.0",
+   "caseHit": false
+  },
+  {
+   "id": "F083",
+   "player": "Dirk Nowitzki",
+   "year": "2000",
+   "set": "UD Ovation #12, PSA 6 EX-MT",
+   "parallel": "Mavericks, PSA 6",
+   "serial": "",
+   "price": "10.0",
+   "caseHit": false
+  },
+  {
+   "id": "F084",
+   "player": "Anthony Richardson",
+   "year": "2023",
+   "set": "Panini Prizm #343, PSA 10 Gem Mint",
+   "parallel": "RC, base/silver Prizm, Colts, PSA 10",
+   "serial": "",
+   "price": "15.0",
+   "caseHit": false
+  },
+  {
+   "id": "F085",
+   "player": "Anthony Richardson",
+   "year": "2023",
+   "set": "Panini Prizm #343, PSA 9 Mint",
+   "parallel": "RC, base/silver Prizm, Colts, PSA 9",
+   "serial": "",
+   "price": "7.5",
+   "caseHit": false
+  },
+  {
+   "id": "F087",
+   "player": "Shohei Ohtani",
+   "year": "2024",
+   "set": "Topps 50/50 #35, CGC 9.5 Mint+",
+   "parallel": "Dodgers 50/50 (game date 9/17/2024 on card), CGC 9.5",
+   "serial": "",
+   "price": "25.0",
+   "caseHit": false
+  },
+  {
+   "id": "F088",
+   "player": "Shedeur Sanders",
+   "year": "2025",
+   "set": "Panini Select Signatures Prizm #SIP-SSS, PSA 9 Mint",
+   "parallel": "RC auto, colorful Prizm, Browns, PSA 9",
+   "serial": "",
+   "price": "100.0",
+   "caseHit": false
+  },
+  {
+   "id": "F089",
+   "player": "Michael Jordan",
+   "year": "1994",
+   "set": "Fleer Emotion Air Jordan #100, PSA 9 Mint",
+   "parallel": "Air Jordan insert, Bulls, PSA 9",
+   "serial": "",
+   "price": "175.0",
+   "caseHit": false
+  },
+  {
+   "id": "F090",
+   "player": "Riley Greene",
+   "year": "2023",
+   "set": "Bowman Chrome ROY Favorites #ROYF-6, SGC 10",
+   "parallel": "RC, Rookie of the Year Favorites (rainbow Chrome), Tigers, SGC 10",
+   "serial": "",
+   "price": "35.0",
+   "caseHit": false
+  },
+  {
+   "id": "F091",
+   "player": "Ray Lewis",
+   "year": "2020",
+   "set": "Panini Select Field Level #318",
+   "parallel": "Green Dragon Scale Prizm, Ravens",
+   "serial": "/67",
+   "price": "40.0",
+   "caseHit": false
+  },
+  {
+   "id": "F006B",
+   "player": "Shohei Ohtani",
+   "year": "2018",
+   "set": "Topps Chrome Freshman Flash #FF-1",
+   "parallel": "RC, Chrome/refractor, Angels",
+   "serial": "",
+   "price": "200.0",
+   "caseHit": false
+  },
+  {
+   "id": "F008B",
+   "player": "Shohei Ohtani",
+   "year": "2018",
+   "set": "Topps Chrome #150",
+   "parallel": "RC, pitching, Angels, base Chrome",
+   "serial": "",
+   "price": "525",
+   "caseHit": false
+  },
+  {
+   "id": "F038B",
+   "player": "Ronald Acuna Jr.",
+   "year": "2018",
+   "set": "Topps Chrome #193",
+   "parallel": "RC, Braves, base Chrome",
+   "serial": "",
+   "price": "20.0",
+   "caseHit": false
+  }
+ ]
+}
